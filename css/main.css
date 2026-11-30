@@ -204,20 +204,23 @@ body {
 .about-body a { color: var(--accent-dark); }
 
 @media (max-width: 760px) {
-  .layout { flex-direction: column; }
+  /* 画面全体はスクロールさせず、サイドバーとコンテンツを個別にスクロールさせる */
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  .layout { flex: 1 1 auto; min-height: 0; flex-direction: column; }
   .sidebar {
     width: 100% !important;
     flex: none;
     display: flex;
     overflow-x: auto;
     overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
     padding: 6px;
     gap: 2px;
     align-items: center;
   }
-  .nav-group-title { padding: 4px 6px; white-space: nowrap; }
-  .nav-item { width: auto; white-space: nowrap; padding: 6px 8px; border-radius: 4px; }
-  .content { padding: 14px 12px 0; }
+  .nav-group-title { padding: 4px 6px; white-space: nowrap; flex: none; }
+  .nav-item { width: auto; white-space: nowrap; padding: 6px 8px; border-radius: 4px; flex: none; }
+  .content { padding: 14px 12px 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .row { flex-direction: column; gap: 14px; margin-bottom: 14px; }
   .stats-row { flex-direction: column; }
   .stats-row .value-box { flex: none; width: 100%; }
