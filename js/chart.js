@@ -35,6 +35,51 @@ function fmtTick(v) {
   return String(Object.is(r, -0) ? 0 : r);
 }
 
+// 保存した点の間を単調3次エルミート補間（Fritsch–Carlson）で滑らかにつなぐ。
+// 区間の端点の値の範囲を超えないため、密度が負になったり軸の上限を超えたりしない。
+// 戻り値は SVG パスの d 属性（M で始まる1本分）。
+function smoothRunPath(run) {
+  const n = run.length;
+  const f1 = (v) => v.toFixed(1);
+  if (n === 1) return `M${f1(run[0].px)},${f1(run[0].py)}`;
+  if (n === 2) {
+    return `M${f1(run[0].px)},${f1(run[0].py)}L${f1(run[1].px)},${f1(run[1].py)}`;
+  }
+  const d = [];
+  for (let i = 0; i < n - 1; i++) {
+    d.push((run[i + 1].py - run[i].py) / (run[i + 1].px - run[i].px));
+  }
+  const m = new Array(n);
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) {
+      m[i] = 0;
+      m[i + 1] = 0;
+    } else {
+      const a = m[i] / d[i];
+      const b = m[i + 1] / d[i];
+      const s = a * a + b * b;
+      if (s > 9) {
+        const tau = 3 / Math.sqrt(s);
+        m[i] = tau * a * d[i];
+        m[i + 1] = tau * b * d[i];
+      }
+    }
+  }
+  let path = `M${f1(run[0].px)},${f1(run[0].py)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = run[i + 1].px - run[i].px;
+    const c1x = run[i].px + h / 3;
+    const c1y = run[i].py + (m[i] * h) / 3;
+    const c2x = run[i + 1].px - h / 3;
+    const c2y = run[i + 1].py - (m[i + 1] * h) / 3;
+    path += `C${f1(c1x)},${f1(c1y)} ${f1(c2x)},${f1(c2y)} ${f1(run[i + 1].px)},${f1(run[i + 1].py)}`;
+  }
+  return path;
+}
+
 const CHART_MARGIN = { left: 58, right: 14, top: 12, bottom: 34 };
 
 // svg: SVG要素, opts: {points:[{x,y}], kind:'line'|'points',
@@ -69,14 +114,20 @@ function drawChart(svg, opts) {
 
   const pts = opts.points;
   if (opts.kind === "line") {
+    // null を挟まない連続区間ごとに、補間で滑らかに描く
     let d = "";
-    let pen = false;
+    let run = [];
+    const flush = () => {
+      if (run.length) d += smoothRunPath(run);
+      run = [];
+    };
     for (const p of pts) {
-      if (p.y === null || p.y === undefined || !isFinite(p.y)) { pen = false; continue; }
-      const px = sx(p.x), py = sy(Math.min(Math.max(p.y, y0), y1));
-      d += pen ? `L${px.toFixed(1)},${py.toFixed(1)}` : `M${px.toFixed(1)},${py.toFixed(1)}`;
-      pen = true;
+      if (p.y === null || p.y === undefined || !isFinite(p.y)) { flush(); continue; }
+      const px = sx(p.x);
+      if (run.length && px <= run[run.length - 1].px) continue; // 同一ピクセル上の点は間引く
+      run.push({ px, py: sy(Math.min(Math.max(p.y, y0), y1)) });
     }
+    flush();
     if (d) parts.push(`<path d="${d}" fill="none" stroke="#3c8dbc" stroke-width="2"/>`);
   } else {
     const circles = [];
