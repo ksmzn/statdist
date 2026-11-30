@@ -387,7 +387,7 @@
     "en": "https://en.wikipedia.org/wiki/Cauchy_distribution",
     "ja": "https://ja.wikipedia.org/wiki/コーシー分布"
    },
-   "formula": "\\begin{align}\n  f(x; x_0,\\gamma) &=\n  { 1 \\over \\pi } \\left[ { \\gamma \\over (x - x_0)^2 + \\gamma^2  } \\right]\n\\end{align}",
+   "formula": "\\begin{aligned}\n  f(x; x_0,\\gamma) &=\n  { 1 \\over \\pi } \\left[ { \\gamma \\over (x - x_0)^2 + \\gamma^2  } \\right]\n\\end{aligned}",
    "mean_str": null,
    "variance_str": null,
    "range": {

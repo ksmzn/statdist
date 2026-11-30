@@ -12,6 +12,7 @@
 
 現行アプリからの修正（SPEC.md 追補を参照）:
   - 数式中の \\mbox は KaTeX 未対応のため \\text に置換（アーラン、二項）
+  - \\begin{align} は KaTeX 未対応のため \\begin{aligned} に置換（コーシー）
   - 非心カイ二乗の数式末尾に残っていた余分な改行（バックスラッシュ）を除去
   - t分布の平均の数式文字列が対数正規のものになっていたため "0" に修正
 """
@@ -47,6 +48,8 @@ def fix_formula(dist, tex):
     if tex is None:
         return None
     tex = tex.replace("\\mbox", "\\text")
+    tex = tex.replace("\\begin{align}", "\\begin{aligned}")
+    tex = tex.replace("\\end{align}", "\\end{aligned}")
     tex = tex.strip()
     if dist == "ncChisq" and tex.endswith("\\") and not tex.endswith("\\\\"):
         tex = tex[:-1].rstrip()
@@ -76,11 +79,15 @@ def main():
         mean_str = s["mean_str"]
         if dist_id == "t_dist":
             mean_str = "0"  # 現行アプリでは対数正規の数式になっていたため修正
+        # 大きなファイルは shard_data.py で <id>_<n>.json に分割されている
+        shards = sorted(
+            (f for f in os.listdir(DATA_DIR)
+             if f.startswith(f"{dist_id}_") and f.endswith(".json")
+             and f[len(dist_id) + 1:-5].isdigit()),
+            key=lambda f: int(f[len(dist_id) + 1:-5]))
         distributions.append({
             "id": dist_id,
-            # 超幾何だけはファイルサイズの都合で4分割（shard_hyper.py）
-            "files": ([f"hyper_{i}.json" for i in range(4)] if dist_id == "hyper"
-                      else [f"{dist_id}.json"]),
+            "files": shards if shards else [f"{dist_id}.json"],
             "type": "continuous" if s["c_or_d"] == "c" else "discrete",
             "name": {"en": s["name"], "ja": pairs.get(s["name"], s["name"])},
             "wiki": wiki.get(s["name"], {"en": None, "ja": None}),
