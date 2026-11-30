@@ -14,6 +14,8 @@
 # 仕様の要点（SPEC.md 第3節）:
 #   - パラメータの刻みは新仕様（値の数の上限あり）。値のグリッドが正本。
 #   - 連続分布: 表示範囲全体に500点、PDFとCDFの両方を保存。有効数字4桁。
+#     ただし基本的な x の値（0）��表示範囲の内側にある場合は、等間隔グリッドに
+#     加えて必ず格納する（該当する分布では501点になる）。
 #   - 離散分布: PMFのみ保存（CDFは表示側で累積和）。確率が0の範囲は切り落とす。
 #   - 無効な組み合わせ（超幾何で k > m+n、連続一様で min >= max）は生成しない。
 #   - 平均・分散が定義できない場合は null（表示側で Undefined と出す）。
@@ -320,6 +322,13 @@ generate <- function(dist_id, def) {
 
   if (def$type == "continuous") {
     x <- seq(def$range[1], def$range[2], length.out = N_POINTS)
+    # 基本的な x の値（0）が表示範囲の内側にあれば、グリッドに必ず含める。
+    # 範囲の端点が 0 の分布では seq の端点として既に含まれるので追加しない。
+    for (landmark in c(0)) {
+      if (landmark > def$range[1] && landmark < def$range[2] && !(landmark %in% x)) {
+        x <- sort(c(x, landmark))
+      }
+    }
   }
 
   for (i in seq_len(nrow(idx_grid))) {
